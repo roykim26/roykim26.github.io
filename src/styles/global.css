@@ -1630,6 +1630,10 @@ a.tag-pill:hover {
   margin: 1.8em 0;
 }
 
+.prose figure img {
+  margin: 0;
+}
+
 .prose figcaption {
   margin-top: 8px;
   font-family: var(--font-mono);
