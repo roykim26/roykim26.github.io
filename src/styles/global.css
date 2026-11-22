@@ -1301,7 +1301,7 @@ a.tag-pill:hover {
 }
 
 .post-header {
-  padding: 56px 0 32px;
+  padding: 64px 0 32px;
   max-width: 760px;
   margin-inline: auto;
 }
@@ -1440,9 +1440,10 @@ a.tag-pill:hover {
   margin-left: -1px;
 }
 
-/* 正文排版（Prose） */
+/* 正文排版（Prose）
+   容器放宽到 760px，与标题同宽；段落仍由 68ch 限宽，保证行长 ≤ 约 80 字符。 */
 .prose {
-  max-width: var(--measure);
+  max-width: 760px;
   font-size: var(--fs-body);
   line-height: 1.75;
   color: var(--ink-soft);
@@ -1665,7 +1666,7 @@ a.tag-pill:hover {
 
 /* 分享、作者、相邻文章、相关阅读 */
 .post-footer {
-  max-width: var(--measure);
+  max-width: 760px;
   margin-top: 40px;
 }
 
@@ -2205,11 +2206,6 @@ a.tag-pill:hover {
 }
 
 /* 文章 */
-.post-header {
-  max-width: var(--measure);
-  padding: 64px 0 32px;
-}
-
 .post-back {
   margin-bottom: 12px;
   color: var(--ink-faint);
@@ -2246,10 +2242,6 @@ a.tag-pill:hover {
   color: var(--ink-soft);
   font-size: var(--fs-lead);
   line-height: 1.6;
-}
-
-.post-shell {
-  max-width: var(--measure);
 }
 
 .post-footer {
@@ -2293,11 +2285,6 @@ a.tag-pill:hover {
 }
 
 /* 正文 */
-.prose {
-  max-width: var(--measure);
-  font-size: var(--fs-body);
-}
-
 .prose h2 {
   margin-top: 48px;
   font-size: var(--fs-h2);
