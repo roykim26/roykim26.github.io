@@ -54,11 +54,18 @@ const escapeJsonForHtml = (value: unknown): string =>
 // 线上托管（GitHub Pages）不支持自定义响应头，_headers / nginx 里的 CSP 不会生效。
 // 因此这里用 meta 兜底：meta 不支持 frame-ancestors / report-uri / sandbox，
 // 所以单独给一份不含这些指令的策略，避免浏览器在控制台报“指令被忽略”。
+// 已放行 Google Analytics 4（gtag.js）所需的 googletagmanager / google-analytics 域名。
 // 与 public/_headers、nginx.conf、netlify.toml、vercel.json 中的策略保持一致。
 const contentSecurityPolicy =
   "default-src 'self'; object-src 'none'; base-uri 'self'; " +
-  "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
-  "img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self' https:";
+  "script-src 'self' 'unsafe-inline' https://*.googletagmanager.com; " +
+  "style-src 'self' 'unsafe-inline'; " +
+  "img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; " +
+  "font-src 'self'; " +
+  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; " +
+  "form-action 'self' https:";
+
+const gaId = site.analytics.gaId;
 
 const baseSchema = [
   {
@@ -149,4 +156,13 @@ const baseSchema = [
       document.documentElement.dataset.theme = 'light';
     }
   })();
+</script>
+
+<!-- Google Analytics 4（gtag.js）。CSP 已在上方放行 googletagmanager 与 google-analytics。 -->
+<script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
+<script is:inline define:vars={{ gaId }}>
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', gaId);
 </script>
