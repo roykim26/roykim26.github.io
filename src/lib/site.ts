@@ -23,10 +23,6 @@ export const site = {
     x: 'https://x.com/Kim242024',
     linkedin: '',
   },
-  analytics: {
-    // Google Analytics 4 衡量 ID；在 BaseHead 中渲染 gtag.js。
-    gaId: 'G-VGVKL7LE65',
-  },
   newsletter: {
     // Buttondown embed endpoint；表单以原生 POST 提交，无第三方脚本。
     // 置空字符串会退化为 mailto 链接。

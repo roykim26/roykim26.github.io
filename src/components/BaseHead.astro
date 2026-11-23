@@ -103,18 +103,15 @@ const escapeJsonForHtml = (value: unknown): string =>
 // 线上响应头由 Cloudflare 在边缘注入，仓库里的 _headers / nginx.conf 等只对其他托管方式生效。
 // 这里仍保留 meta 兜底：meta 不支持 frame-ancestors / report-uri / sandbox，
 // 所以单独给一份不含这些指令的策略，避免浏览器在控制台报“指令被忽略”。
-// GA 域名已列入，但线上 CSP 实际未放行，GA 采集被阻断；自有统计走同源 /__stats/collect，
-// 不依赖这些第三方域名，也无需修改策略。
+// 页面不加载任何第三方脚本；自有统计走同源 /__stats/collect，connect-src 'self' 即可覆盖。
 const contentSecurityPolicy =
   "default-src 'self'; object-src 'none'; base-uri 'self'; " +
-  "script-src 'self' 'unsafe-inline' https://*.googletagmanager.com; " +
+  "script-src 'self' 'unsafe-inline'; " +
   "style-src 'self' 'unsafe-inline'; " +
-  "img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; " +
+  "img-src 'self' data:; " +
   "font-src 'self'; " +
-  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; " +
+  "connect-src 'self'; " +
   "form-action 'self' https:";
-
-const gaId = site.analytics.gaId;
 
 const baseSchema = [
   {
@@ -211,12 +208,3 @@ const baseSchema = [
      同源请求已被 CSP 的 script-src 'self' 与 connect-src 'self' 天然覆盖。 -->
 <script is:inline set:html={`window.__wsaConfig=${escapeJsonForHtml(analyticsConfig)};`}></script>
 <script is:inline type="module" src="/wsa.js"></script>
-
-<!-- Google Analytics 4（gtag.js）。CSP 已在上方放行 googletagmanager 与 google-analytics。 -->
-<script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
-<script is:inline define:vars={{ gaId }}>
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = function () { window.dataLayer.push(arguments); };
-  window.gtag('js', new Date());
-  window.gtag('config', gaId);
-</script>
