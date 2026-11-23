@@ -87,4 +87,78 @@ export class D1Store {
       .first();
     return row?.count ?? 1;
   }
+
+  async edgeDocumentCount(day, siteId) {
+    const row = await this.db
+      .prepare(
+        `SELECT COALESCE(SUM(count), 0) AS n FROM edge_requests
+         WHERE site_id = ? AND substr(bucket_hour, 1, 10) = ?
+           AND is_bot = 0 AND is_probe = 0`,
+      )
+      .bind(siteId, day)
+      .first();
+    return Number(row?.n ?? 0);
+  }
+
+  async pageViewCount(day, siteId) {
+    const row = await this.db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM raw_events
+         WHERE site_id = ? AND event_name = 'page_view'
+           AND is_bot = 0 AND is_probe = 0
+           AND date(ts_server / 1000, 'unixepoch') = ?`,
+      )
+      .bind(siteId, day)
+      .first();
+    return Number(row?.n ?? 0);
+  }
+
+  async probeCount(day, siteId) {
+    const row = await this.db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM raw_events
+         WHERE site_id = ? AND event_name = 'page_view' AND is_probe = 1
+           AND date(ts_server / 1000, 'unixepoch') = ?`,
+      )
+      .bind(siteId, day)
+      .first();
+    return Number(row?.n ?? 0);
+  }
+
+  async upsertDailyHealth({
+    day,
+    siteId,
+    edgeRequests,
+    pageViews,
+    collectionRate,
+    probeExpected,
+    probeReceived,
+    computedAt,
+  }) {
+    await this.db
+      .prepare(
+        `INSERT INTO daily_health (
+           day, site_id, edge_requests, page_views, collection_rate,
+           probe_expected, probe_received, computed_at
+         ) VALUES (?,?,?,?,?,?,?,?)
+         ON CONFLICT(day, site_id) DO UPDATE SET
+           edge_requests = excluded.edge_requests,
+           page_views = excluded.page_views,
+           collection_rate = excluded.collection_rate,
+           probe_expected = excluded.probe_expected,
+           probe_received = excluded.probe_received,
+           computed_at = excluded.computed_at`,
+      )
+      .bind(
+        day,
+        siteId,
+        edgeRequests,
+        pageViews,
+        collectionRate,
+        probeExpected,
+        probeReceived,
+        computedAt,
+      )
+      .run();
+  }
 }

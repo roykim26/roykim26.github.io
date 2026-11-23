@@ -38,6 +38,15 @@ export function newSessionId() {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// UUID v7：前 48 位为毫秒时间戳，便于按时间排序；用于服务端合成探针事件。
+export function uuid7(now = Date.now()) {
+  const time = now.toString(16).padStart(12, '0').slice(-12);
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  const variant = (8 + (bytes[0] & 3)).toString(16);
+  return `${time.slice(0, 8)}-${time.slice(8, 12)}-7${hex.slice(1, 4)}-${variant}${hex.slice(4, 7)}-${hex.slice(7, 19)}`;
+}
+
 export function parseUA(ua) {
   const isBot = ua ? BOT_RE.test(ua) : true;
 

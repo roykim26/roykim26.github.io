@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { handleRequest } from '../src/handler.js';
 import { D1Store } from '../src/store.js';
 import { initTracker } from '../../../public/wsa.js';
+import { toD1 } from './sqlite-d1.js';
 
 // Node 24 内置 SQLite：用来验证迁移与 D1Store 的 SQL 真的能落库。
 // 低版本 Node 没有该模块时跳过这一条，其余测试不受影响。
@@ -15,27 +16,6 @@ try {
   ({ DatabaseSync } = await import('node:sqlite'));
 } catch {
   DatabaseSync = undefined;
-}
-
-// 把 node:sqlite 包成 D1 的最小接口：prepare/bind/first/run/batch
-function toD1(db) {
-  const prepare = (sql) => {
-    const statement = (...params) => ({
-      bind: (...args) => statement(...args),
-      first: async () => db.prepare(sql).get(...params) ?? null,
-      run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...params).changes) } }),
-    });
-    return statement();
-  };
-
-  return {
-    prepare,
-    batch: async (statements) => {
-      const results = [];
-      for (const statement of statements) results.push(await statement.run());
-      return results;
-    },
-  };
 }
 
 const ORIGIN = 'https://blog.waystoneai.online';

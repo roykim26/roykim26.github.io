@@ -83,7 +83,12 @@ async function collect(request, { store, env, now }) {
   if (events.some((event) => event.site_id !== siteId)) {
     return json(400, { error: 'invalid_payload', reason: 'site_mix' });
   }
-  if (!originAllowed(request, siteId)) {
+  // 合成探针由密钥认证，不受来源域名限制（允许从 CI / 本机发起）
+  const isProbe =
+    Boolean(env.WSA_PROBE_SECRET) &&
+    request.headers.get(PROBE_HEADER) === env.WSA_PROBE_SECRET;
+
+  if (!isProbe && !originAllowed(request, siteId)) {
     return json(403, { error: 'site_not_allowed' });
   }
 
@@ -99,9 +104,6 @@ async function collect(request, { store, env, now }) {
 
   const dnt =
     request.headers.get('dnt') === '1' || request.headers.get('sec-gpc') === '1';
-  const isProbe =
-    Boolean(env.WSA_PROBE_SECRET) &&
-    request.headers.get(PROBE_HEADER) === env.WSA_PROBE_SECRET;
   const day = new Date(now).toISOString().slice(0, 10);
 
   let vid = null;

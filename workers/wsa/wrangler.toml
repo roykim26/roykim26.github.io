@@ -29,3 +29,7 @@ database_id = "92763cd1-5f87-4d74-bdfc-a8e84686bac1"
 
 [observability]
 enabled = true
+
+# L1 探针每小时一次；L2 对账每天 01:10 UTC 汇总前一天
+[triggers]
+crons = ["17 * * * *", "10 1 * * *"]
