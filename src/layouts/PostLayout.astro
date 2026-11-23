@@ -69,6 +69,8 @@ const schema = [
   modifiedTime={modified}
   tags={[...post.data.tags]}
   schema={schema}
+  template="article"
+  words={countWords(post.body)}
 >
   <article>
     <header class="container post-header">

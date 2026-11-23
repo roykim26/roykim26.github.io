@@ -1,0 +1,499 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blog.waystoneai.online/schemas/wsa-schema-v1.json",
+  "title": "WSA Analytics Event Schema v1",
+  "description": "自建访问统计的事件规范。根节点为客户端上报的单个事件；storedEvent 为边缘补齐服务端字段后的入库形态。字段与 wsa-event-registry.md 一一对应，两者冲突时以注册表为准并同步本文件。",
+  "$ref": "#/$defs/clientPayload",
+  "$defs": {
+    "eventId": {
+      "type": "string",
+      "description": "UUID v7，客户端生成，服务端据此幂等去重。",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "siteId": {
+      "type": "string",
+      "description": "站点注册表中的短标识，与域名解耦。",
+      "pattern": "^[a-z][a-z0-9-]{1,31}$"
+    },
+    "slug": {
+      "type": "string",
+      "maxLength": 96,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "tag": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "pagePath": {
+      "type": "string",
+      "maxLength": 512,
+      "description": "已规范化路径：无查询串、无片段、除根路径外无尾斜杠。",
+      "pattern": "^/$|^(/[A-Za-z0-9._~-]+)+$"
+    },
+    "pageTemplate": {
+      "type": "string",
+      "enum": ["home", "list", "article", "tag", "about", "newsletter", "404"]
+    },
+    "wordCountBucket": {
+      "type": "string",
+      "enum": ["lt_500", "500_1000", "1000_2000", "gt_2000"]
+    },
+    "eventName": {
+      "type": "string",
+      "enum": [
+        "page_view",
+        "page_leave",
+        "outbound_click",
+        "file_download",
+        "not_found_view",
+        "theme_toggle",
+        "article_read_complete",
+        "article_code_copy",
+        "article_toc_click",
+        "internal_link_click",
+        "newsletter_submit",
+        "rss_click",
+        "share_click"
+      ]
+    },
+    "envelope": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "event_id",
+        "site_id",
+        "event_name",
+        "ts_client",
+        "page_path",
+        "page_template",
+        "context"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "event_id": { "$ref": "#/$defs/eventId" },
+        "site_id": { "$ref": "#/$defs/siteId" },
+        "event_name": { "$ref": "#/$defs/eventName" },
+        "ts_client": {
+          "type": "integer",
+          "description": "客户端毫秒时间戳，仅用于计算与服务端的时钟偏差。",
+          "minimum": 946684800000,
+          "maximum": 4102444800000
+        },
+        "sdk_version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        "page_path": { "$ref": "#/$defs/pagePath" },
+        "page_template": { "$ref": "#/$defs/pageTemplate" },
+        "referrer": {
+          "type": "string",
+          "description": "仅会话首个事件携带，已剥离查询串与片段。",
+          "maxLength": 2048,
+          "pattern": "^https?://[^\\s]+$"
+        },
+        "context": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["viewport_bucket", "lang"],
+          "properties": {
+            "viewport_bucket": {
+              "type": "string",
+              "enum": ["sm", "md", "lg"]
+            },
+            "lang": {
+              "type": "string",
+              "maxLength": 16,
+              "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+            }
+          }
+        },
+        "page_meta": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "slug": { "$ref": "#/$defs/slug" },
+            "tags": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/tag" }
+            },
+            "word_count_bucket": { "$ref": "#/$defs/wordCountBucket" },
+            "page_no": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "tag": { "$ref": "#/$defs/tag" },
+            "requested_path": {
+              "type": "string",
+              "maxLength": 512,
+              "pattern": "^/"
+            }
+          }
+        },
+        "props": {
+          "type": "object",
+          "description": "事件私有字段；逐事件白名单在下方 allOf 中收紧。",
+          "maxProperties": 6
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "page_template": { "const": "article" } },
+            "required": ["page_template"]
+          },
+          "then": {
+            "required": ["page_meta"],
+            "properties": {
+              "page_meta": { "required": ["slug", "tags", "word_count_bucket"] }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "page_template": { "const": "list" } },
+            "required": ["page_template"]
+          },
+          "then": {
+            "required": ["page_meta"],
+            "properties": { "page_meta": { "required": ["page_no"] } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "page_template": { "const": "tag" } },
+            "required": ["page_template"]
+          },
+          "then": {
+            "required": ["page_meta"],
+            "properties": { "page_meta": { "required": ["tag"] } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "page_template": { "const": "404" } },
+            "required": ["page_template"]
+          },
+          "then": {
+            "required": ["page_meta"],
+            "properties": { "page_meta": { "required": ["requested_path"] } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_name": { "const": "page_view" } },
+            "required": ["event_name"]
+          },
+          "then": {
+            "properties": { "props": { "type": "object", "maxProperties": 0 } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_name": { "const": "page_leave" } },
+            "required": ["event_name"]
+          },
+          "then": {
+            "required": ["props"],
+            "properties": {
+              "props": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["visible_ms", "scroll_pct"],
+                "properties": {
+                  "visible_ms": { "type": "integer", "minimum": 0, "maximum": 1800000 },
+                  "scroll_pct": { "type": "integer", "minimum": 0, "maximum": 100 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_name": { "const": "outbound_click" } },
+            "required": ["event_name"]
+          },
+          "then": {
+            "required": ["props"],
+            "properties": {
+              "props": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["href_host"],
+                "properties": {
+                  "href_host": {
+                    "type": "string",
+                    "maxLength": 253,
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+                  },
+                  "link_text_len": { "type": "integer", "minimum": 0, "maximum": 300 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_name": { "const": "file_download" } },
+            "required": ["event_name"]
+          },
+          "then": {
+            "required": ["props"],
+            "properties": {
+              "props": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["ext"],
+                "properties": {
+                  "ext": {
+                    "type": "string",
+                    "enum": ["pdf", "zip", "dmg", "tar", "gz", "csv", "json", "md", "txt", "epub"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_name": { "const": "theme_toggle" } },
+            "required": ["event_name"]
+          },
+          "then": {
+            "required": ["props"],
+            "properties": {
+              "props": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["to"],
+                "properties": {
+                  "to": { "type": "string", "enum": ["light", "dark"] }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_name": { "const": "article_read_complete" } },
+            "required": ["event_name"]
+          },
+          "then": {
+            "required": ["props"],
+            "properties": {
+              "props": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["word_count_bucket", "visible_ms"],
+                "properties": {
+                  "word_count_bucket": { "$ref": "#/$defs/wordCountBucket" },
+                  "visible_ms": { "type": "integer", "minimum": 0, "maximum": 1800000 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_name": { "const": "article_code_copy" } },
+            "required": ["event_name"]
+          },
+          "then": {
+            "required": ["props"],
+            "properties": {
+              "props": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["block_index"],
+                "properties": {
+                  "block_index": { "type": "integer", "minimum": 0, "maximum": 99 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_name": { "const": "article_toc_click" } },
+            "required": ["event_name"]
+          },
+          "then": {
+            "required": ["props"],
+            "properties": {
+              "props": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["heading_level"],
+                "properties": {
+                  "heading_level": { "type": "integer", "minimum": 2, "maximum": 4 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_name": { "const": "internal_link_click" } },
+            "required": ["event_name"]
+          },
+          "then": {
+            "required": ["props"],
+            "properties": {
+              "props": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["target_slug"],
+                "properties": {
+                  "target_slug": { "$ref": "#/$defs/slug" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_name": { "const": "newsletter_submit" } },
+            "required": ["event_name"]
+          },
+          "then": {
+            "required": ["props"],
+            "properties": {
+              "props": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["placement"],
+                "properties": {
+                  "placement": { "type": "string", "enum": ["page", "footer"] }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_name": { "const": "rss_click" } },
+            "required": ["event_name"]
+          },
+          "then": {
+            "required": ["props"],
+            "properties": {
+              "props": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["placement"],
+                "properties": {
+                  "placement": { "type": "string", "enum": ["page", "footer", "header"] }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_name": { "const": "share_click" } },
+            "required": ["event_name"]
+          },
+          "then": {
+            "required": ["props"],
+            "properties": {
+              "props": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["network"],
+                "properties": {
+                  "network": { "type": "string", "enum": ["x", "linkedin", "email", "copy", "other"] }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "event_name": { "const": "not_found_view" } },
+            "required": ["event_name"]
+          },
+          "then": {
+            "properties": { "props": { "type": "object", "maxProperties": 0 } }
+          }
+        }
+      ]
+    },
+    "serverFields": {
+      "type": "object",
+      "required": [
+        "ts_server",
+        "visitor_id",
+        "session_id",
+        "country",
+        "device_class",
+        "browser",
+        "os",
+        "is_bot",
+        "is_probe",
+        "ingest_source"
+      ],
+      "properties": {
+        "ts_server": {
+          "type": "integer",
+          "description": "唯一权威时间，聚合只用它。",
+          "minimum": 946684800000
+        },
+        "visitor_id": {
+          "type": ["string", "null"],
+          "description": "按日轮换盐的哈希；命中 DNT/GPC 时为 null。",
+          "pattern": "^[a-z2-7]{26}$"
+        },
+        "session_id": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "country": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Z]{2}$"
+        },
+        "device_class": {
+          "type": "string",
+          "enum": ["desktop", "mobile", "tablet", "bot", "unknown"]
+        },
+        "browser": {
+          "type": "string",
+          "enum": ["chrome", "safari", "firefox", "edge", "other", "unknown"]
+        },
+        "os": {
+          "type": "string",
+          "enum": ["windows", "macos", "ios", "android", "linux", "other", "unknown"]
+        },
+        "is_bot": { "type": "boolean" },
+        "is_probe": { "type": "boolean" },
+        "ingest_source": {
+          "type": "string",
+          "enum": ["beacon", "edge"]
+        }
+      }
+    },
+    "clientPayload": {
+      "allOf": [{ "$ref": "#/$defs/envelope" }],
+      "unevaluatedProperties": false
+    },
+    "storedEvent": {
+      "allOf": [
+        { "$ref": "#/$defs/envelope" },
+        { "$ref": "#/$defs/serverFields" }
+      ],
+      "unevaluatedProperties": false
+    },
+    "batch": {
+      "type": "array",
+      "description": "单次 /collect 请求体上限。",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": { "$ref": "#/$defs/clientPayload" }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+name = "wsa-collector"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# 首次部署顺序：
+#   1. wrangler d1 create wsa                       # 把返回的 database_id 填到下面
+#   2. wrangler d1 migrations apply wsa --remote
+#   3. wrangler deploy
+#   4. wrangler secret put WSA_MASTER_SECRET        # 访客哈希主密钥，轮换会使历史 visitor_id 不可回补
+#   5. wrangler secret put WSA_PROBE_SECRET         # 合成探针标记，与探针脚本共用
+
+# 路由刻意不写 /*：静态资源若也经过 Worker，会放大请求数并撞免费额度（方案 §10）
+# 灰度顺序：先只挂 /__stats/* 验证采集，再挂页面路径（页面路径只用于边缘计数）。
+routes = [
+  { pattern = "blog.waystoneai.online/__stats/*", zone_name = "waystoneai.online" },
+  { pattern = "blog.waystoneai.online/", zone_name = "waystoneai.online" },
+  { pattern = "blog.waystoneai.online/blog*", zone_name = "waystoneai.online" },
+  { pattern = "blog.waystoneai.online/tags*", zone_name = "waystoneai.online" },
+  { pattern = "blog.waystoneai.online/about*", zone_name = "waystoneai.online" },
+  { pattern = "blog.waystoneai.online/newsletter*", zone_name = "waystoneai.online" },
+  { pattern = "blog.waystoneai.online/rss.xml", zone_name = "waystoneai.online" }
+]
+
+# D1：一个库承载所有站点，按 site_id 逻辑分区（方案 §9）
+[[d1_databases]]
+binding = "DB"
+database_name = "wsa"
+database_id = "92763cd1-5f87-4d74-bdfc-a8e84686bac1"
+
+[observability]
+enabled = true

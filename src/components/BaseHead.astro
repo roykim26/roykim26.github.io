@@ -13,6 +13,10 @@ interface Props {
   schema?: Record<string, unknown>[];
   robots?: string;
   canonical?: boolean;
+  /** 自有统计：页面模板（缺省按 path 推导） */
+  template?: string;
+  /** 自有统计：文章词数，用于 article 的 word_count_bucket */
+  words?: number;
 }
 
 const {
@@ -27,11 +31,56 @@ const {
   schema = [],
   robots = 'index, follow, max-image-preview:large',
   canonical: includeCanonical = true,
+  template: explicitTemplate,
+  words = 0,
 } = Astro.props;
 
 const pageTitle = title === site.title ? title : `${title} · ${site.name}`;
 const canonical = absoluteUrl(path);
 const imageUrl = absoluteUrl(image);
+
+// ── 自有统计（WSA）配置 ────────────────────────────────────────────────
+// 同一份推导也用于 page_meta，必须与 workers/wsa/src/validate.js 的规则一致：
+// article 需要 slug/tags/word_count_bucket，list 需要 page_no，tag 需要 tag，
+// 404 由 SDK 用实际请求路径填 requested_path，其余模板不允许携带 page_meta。
+const normalizedPath = path === '/' ? '/' : path.replace(/\/+$/, '');
+
+function inferTemplate(current: string): string {
+  if (current === '/') return 'home';
+  if (current === '/blog') return 'list';
+  if (current.startsWith('/blog/')) return 'article';
+  if (current === '/tags') return 'list';
+  if (current.startsWith('/tags/')) return 'tag';
+  if (current === '/about') return 'about';
+  if (current === '/newsletter') return 'newsletter';
+  return '404';
+}
+
+const pageTemplate = explicitTemplate ?? inferTemplate(normalizedPath);
+const lastSegment = normalizedPath.split('/').filter(Boolean).pop() ?? '';
+const wordCountBucket =
+  words >= 2000 ? 'gt_2000' : words >= 1000 ? '1000_2000' : words >= 500 ? '500_1000' : 'lt_500';
+
+let analyticsMeta: Record<string, unknown> | undefined;
+if (pageTemplate === 'article') {
+  analyticsMeta = {
+    slug: lastSegment,
+    tags: tags.slice(0, 4),
+    word_count_bucket: wordCountBucket,
+  };
+} else if (pageTemplate === 'list') {
+  analyticsMeta = { page_no: 1 };
+} else if (pageTemplate === 'tag') {
+  analyticsMeta = { tag: lastSegment };
+}
+
+const analyticsConfig = {
+  site: 'blog',
+  endpoint: '/__stats/collect',
+  template: pageTemplate,
+  meta: analyticsMeta,
+  words,
+};
 
 const orgId = `${site.url}/about#organization`;
 const sameAs: string[] = [
@@ -51,11 +100,11 @@ const escapeJsonForHtml = (value: unknown): string =>
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029');
 
-// 线上托管（GitHub Pages）不支持自定义响应头，_headers / nginx 里的 CSP 不会生效。
-// 因此这里用 meta 兜底：meta 不支持 frame-ancestors / report-uri / sandbox，
+// 线上响应头由 Cloudflare 在边缘注入，仓库里的 _headers / nginx.conf 等只对其他托管方式生效。
+// 这里仍保留 meta 兜底：meta 不支持 frame-ancestors / report-uri / sandbox，
 // 所以单独给一份不含这些指令的策略，避免浏览器在控制台报“指令被忽略”。
-// 已放行 Google Analytics 4（gtag.js）所需的 googletagmanager / google-analytics 域名。
-// 与 public/_headers、nginx.conf、netlify.toml、vercel.json 中的策略保持一致。
+// GA 域名已列入，但线上 CSP 实际未放行，GA 采集被阻断；自有统计走同源 /__stats/collect，
+// 不依赖这些第三方域名，也无需修改策略。
 const contentSecurityPolicy =
   "default-src 'self'; object-src 'none'; base-uri 'self'; " +
   "script-src 'self' 'unsafe-inline' https://*.googletagmanager.com; " +
@@ -157,6 +206,11 @@ const baseSchema = [
     }
   })();
 </script>
+
+<!-- 自有统计 wsa-sdk@1：配置内联注入，脚本走同源 /wsa.js。
+     同源请求已被 CSP 的 script-src 'self' 与 connect-src 'self' 天然覆盖。 -->
+<script is:inline set:html={`window.__wsaConfig=${escapeJsonForHtml(analyticsConfig)};`}></script>
+<script is:inline type="module" src="/wsa.js"></script>
 
 <!-- Google Analytics 4（gtag.js）。CSP 已在上方放行 googletagmanager 与 google-analytics。 -->
 <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
