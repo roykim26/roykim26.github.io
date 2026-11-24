@@ -25,6 +25,7 @@ function openDb() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8'));
   sqlite.exec(readFileSync(new URL('../migrations/0002_daily_health.sql', import.meta.url), 'utf8'));
+  sqlite.exec(readFileSync(new URL('../migrations/0003_edge_is_nav.sql', import.meta.url), 'utf8'));
   return sqlite;
 }
 
@@ -134,5 +135,42 @@ test('L2 对账：排除探针与爬虫，写入 daily_health', { skip }, async 
   assert.equal(stored.length, 1);
   assert.equal(stored[0].day, DAY);
   assert.equal(stored[0].collection_rate, 66.67);
+  sqlite.close();
+});
+
+test('边缘计数：只把顶层导航计入对账分母', { skip }, async () => {
+  const sqlite = openDb();
+  const store = new D1Store(toD1(sqlite));
+  const fetchImpl = async () =>
+    new Response('<html></html>', { headers: { 'content-type': 'text/html' } });
+  const hit = (path, headers) =>
+    handleRequest(new Request(`${ORIGIN}${path}`, { headers }), {
+      store,
+      env: env(),
+      now: NOW,
+      fetchImpl,
+    });
+
+  await hit('/', {
+    accept: 'text/html',
+    'user-agent': CHROME,
+    'sec-fetch-mode': 'navigate',
+    'sec-fetch-dest': 'document',
+  });
+  // 不发 Sec-Fetch-*：爬虫 / RSS 阅读器 / 链接预览
+  await hit('/tags', { accept: 'text/html', 'user-agent': CHROME });
+  await hit('/rss.xml', {
+    accept: 'application/rss+xml',
+    'user-agent': CHROME,
+    'sec-fetch-mode': 'navigate',
+    'sec-fetch-dest': 'document',
+  });
+
+  const rows = sqlite.prepare('SELECT path, is_nav FROM edge_requests').all();
+  assert.equal(rows.length, 3);
+  assert.equal(rows.find((row) => row.path === '/').is_nav, 1);
+  assert.equal(rows.find((row) => row.path === '/tags').is_nav, 0);
+  assert.equal(rows.find((row) => row.path === '/rss.xml').is_nav, 0);
+  assert.equal(await store.edgeDocumentCount(DAY, 'blog'), 1);
   sqlite.close();
 });

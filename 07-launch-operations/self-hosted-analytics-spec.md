@@ -216,8 +216,11 @@ Worker 在 `/__stats/*` 之外再做一件事：对 HTML 文档请求（`Accept`
 
 ### L2 边缘对账（验证采集率）
 
-`collection_rate = 客户端 pageview / 边缘人类文档请求`。
+`collection_rate = 客户端 pageview / 边缘顶层导航请求`。
 
+- 分母只统计 `edge_requests.is_nav = 1` 的请求：必须同时满足 `Sec-Fetch-Mode: navigate`、`Sec-Fetch-Dest: document`，且排除 `/rss.xml`。爬虫、RSS 阅读器、链接预览通常不发这些头，也不执行 JS；把它们算进分母会把采集率压到个位数（实测 2026-11-24 只有 3%）。
+- 已知偏差：iOS 16.4 之前的 Safari 不发送 Sec-Fetch，分母会偏小，使采集率偏高；这类旧客户端占比很低，超过 130% 时才需要排查。带完整 Sec-Fetch 头的无头浏览器仍可能混入，需靠长期趋势识别。
+- 2026-11-23 / 11-24 的 `daily_health` 使用旧分母（含爬虫与 RSS），仅作历史参考，不作为判断依据。
 - 每天 01:10 UTC 汇总前一天，写入 `daily_health`（`edge_requests`、`page_views`、`collection_rate`、探针收发数），当前只落库、手动查询。
 - 通过标准：日粒度落在 70%–100%；超出区间只记录不告警（拦截率波动是真实信息）。连续 3 天 < 70% 视为异常；> 130% 才排查重复发送或边缘漏计，100%–130% 属浏览器缓存导致的正常现象。
 - 已知不可消除的差值：广告拦截、禁用 JS、beacon 前关页、浏览器缓存（使分母偏小）。

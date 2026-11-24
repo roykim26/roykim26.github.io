@@ -184,6 +184,13 @@ async function countEdge(request, { store, env, now }) {
     `${request.headers.get('sec-purpose') || ''} ${request.headers.get('purpose') || ''}`.toLowerCase();
   if (purpose.includes('prefetch')) return;
 
+  // 只有顶层导航才计入对账分母：爬虫、RSS 阅读器、链接预览一般不发 Sec-Fetch-*，
+  // 这类请求不执行 JS，拿它们当分母会把采集率压到个位数。
+  const isNav =
+    !isFeed &&
+    request.headers.get('sec-fetch-mode') === 'navigate' &&
+    request.headers.get('sec-fetch-dest') === 'document';
+
   const site = Object.values(SITES).find((item) => item.hosts.includes(url.hostname));
   if (!site) return;
 
@@ -199,6 +206,7 @@ async function countEdge(request, { store, env, now }) {
     uaClass: ua.family,
     isBot: ua.isBot ? 1 : 0,
     isProbe: isProbe ? 1 : 0,
+    isNav: isNav ? 1 : 0,
   });
 }
 

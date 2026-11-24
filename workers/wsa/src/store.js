@@ -58,15 +58,15 @@ export class D1Store {
     return row ?? null;
   }
 
-  async bumpEdge({ bucketHour, siteId, path, uaClass, isBot, isProbe }) {
+  async bumpEdge({ bucketHour, siteId, path, uaClass, isBot, isProbe, isNav = 1 }) {
     await this.db
       .prepare(
-        `INSERT INTO edge_requests (bucket_hour, site_id, path, ua_class, is_bot, is_probe, count)
-         VALUES (?,?,?,?,?,?,1)
-         ON CONFLICT(bucket_hour, site_id, path, ua_class, is_bot, is_probe)
+        `INSERT INTO edge_requests (bucket_hour, site_id, path, ua_class, is_bot, is_probe, is_nav, count)
+         VALUES (?,?,?,?,?,?,?,1)
+         ON CONFLICT(bucket_hour, site_id, path, ua_class, is_bot, is_probe, is_nav)
          DO UPDATE SET count = count + 1`,
       )
-      .bind(bucketHour, siteId, path, uaClass, isBot, isProbe)
+      .bind(bucketHour, siteId, path, uaClass, isBot, isProbe, isNav)
       .run();
   }
 
@@ -93,7 +93,7 @@ export class D1Store {
       .prepare(
         `SELECT COALESCE(SUM(count), 0) AS n FROM edge_requests
          WHERE site_id = ? AND substr(bucket_hour, 1, 10) = ?
-           AND is_bot = 0 AND is_probe = 0`,
+           AND is_bot = 0 AND is_probe = 0 AND is_nav = 1`,
       )
       .bind(siteId, day)
       .first();
