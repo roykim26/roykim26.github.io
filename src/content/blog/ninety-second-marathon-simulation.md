@@ -103,6 +103,6 @@ What shipped is four archetypes, three effort levels, thirteen segments, and a 6
 
 The test of a model is not fidelity. It is whether failure is legible. When a run ends at mile 21, the log should tell you which decision did it, and a replay with the same seed and the same choices should end in exactly the same place.
 
-If you want to see whether the model holds up, [the game runs in a browser](https://game.waystoneai.online/?source=waystone-ai-blog) with no download or account. Pick the barefoot runner if you want to understand how much of a marathon is stomach management.
+If you want to see whether the model holds up, <a href="https://game.waystoneai.online/?source=waystone-ai-blog" rel="sponsored nofollow noopener">the game runs in a browser</a> with no download or account. Pick the barefoot runner if you want to understand how much of a marathon is stomach management.
 
 The same instinct shows up outside games. A system that does one thing with a small, visible state is easier to reason about than one with five features and a hidden model, which is roughly [the case for boring architecture](/blog/boring-architecture).

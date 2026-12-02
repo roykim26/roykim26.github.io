@@ -68,7 +68,7 @@ So the race log records every segment with its effects, and the seed makes the w
 
 That is the property I would steal for real systems: a failure that can be reproduced is a bug, and a failure that cannot be reproduced is a rumour. Determinism is what converts the second into the first.
 
-If you want to read the failure modes yourself, [the whole race fits in a browser tab](https://game.waystoneai.online/?source=waystone-ai-blog). The barefoot runner has an iron stomach and no speed; the carbon-plate runner has the opposite problem. Both are a lesson in picking which constraint you can live with.
+If you want to read the failure modes yourself, <a href="https://game.waystoneai.online/?source=waystone-ai-blog" rel="sponsored nofollow noopener">the whole race fits in a browser tab</a>. The barefoot runner has an iron stomach and no speed; the carbon-plate runner has the opposite problem. Both are a lesson in picking which constraint you can live with.
 
 The broader version of that lesson is the same one behind [slow APIs and the cost of convenience](/blog/slow-apis): the expensive part is rarely the single decision. It is the rate at which you keep making it.
 

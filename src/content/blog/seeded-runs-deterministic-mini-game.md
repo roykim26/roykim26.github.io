@@ -121,4 +121,4 @@ None of these are game-specific. The same leaks show up in data pipelines, billi
 
 The way to verify a determinism claim is not to read the code. It is to run the same inputs twice and diff the output, then run them on a different machine, then change one thing that should be irrelevant and confirm nothing moves.
 
-If you want to test the claim from the outside, [run the same seed twice](https://game.waystoneai.online/?source=waystone-ai-blog) and compare the finish time, the Garmin status, and the epitaph. If any of the three differ, the contract is broken and I want to know about it.
+If you want to test the claim from the outside, <a href="https://game.waystoneai.online/?source=waystone-ai-blog" rel="sponsored nofollow noopener">run the same seed twice</a> and compare the finish time, the Garmin status, and the epitaph. If any of the three differ, the contract is broken and I want to know about it.
