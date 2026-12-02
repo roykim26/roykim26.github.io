@@ -1302,7 +1302,7 @@ a.tag-pill:hover {
 
 .post-header {
   padding: 64px 0 32px;
-  max-width: 760px;
+  max-width: var(--measure);
   margin-inline: auto;
 }
 
@@ -1333,7 +1333,6 @@ a.tag-pill:hover {
   font-size: var(--fs-lead);
   line-height: 1.55;
   color: var(--ink-soft);
-  max-width: 56ch;
   margin-bottom: 20px;
 }
 
@@ -1355,7 +1354,7 @@ a.tag-pill:hover {
 .post-shell {
   display: block;
   padding-top: 8px;
-  max-width: 760px;
+  max-width: var(--measure);
   margin-inline: auto;
 }
 
@@ -1441,9 +1440,10 @@ a.tag-pill:hover {
 }
 
 /* 正文排版（Prose）
-   容器放宽到 760px，与标题同宽；段落仍由 68ch 限宽，保证行长 ≤ 约 80 字符。 */
+   标题、段落、代码块、表格、图片共用同一列宽（--measure），
+   所有块的左右边缘重合，避免正文比图片窄一截造成右缘参差。 */
 .prose {
-  max-width: 760px;
+  max-width: var(--measure);
   font-size: var(--fs-body);
   line-height: 1.75;
   color: var(--ink-soft);
@@ -1451,12 +1451,6 @@ a.tag-pill:hover {
 
 .prose > * + * {
   margin-top: 1.15em;
-}
-
-.prose p,
-.prose ul,
-.prose ol {
-  max-width: 68ch;
 }
 
 .prose h2,
@@ -1666,7 +1660,7 @@ a.tag-pill:hover {
 
 /* 分享、作者、相邻文章、相关阅读 */
 .post-footer {
-  max-width: 760px;
+  max-width: none;
   margin-top: 40px;
 }
 
@@ -2230,7 +2224,7 @@ a.tag-pill:hover {
 .post-header h1 {
   margin-top: 16px;
   font-family: var(--font-display);
-  font-size: clamp(2.125rem, 5vw, 3rem);
+  font-size: clamp(2.125rem, 4.2vw, 2.75rem);
   font-weight: 400;
   line-height: 1.12;
   letter-spacing: -0.02em;
@@ -2238,7 +2232,6 @@ a.tag-pill:hover {
 
 .post-standfirst {
   margin-top: 16px;
-  max-width: 58ch;
   color: var(--ink-soft);
   font-size: var(--fs-lead);
   line-height: 1.6;
