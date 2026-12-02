@@ -1,5 +1,5 @@
-import { getCollection } from 'astro:content';
 import type { APIContext } from 'astro';
+import { getPosts } from '../lib/posts';
 import { site } from '../lib/site';
 
 // 与 astro.config.mjs 中的门槛保持一致
@@ -25,8 +25,8 @@ export async function GET(context: APIContext) {
     { path: '/tags', lastmod: null },
   ];
 
-  // 博客文章
-  const posts = await getCollection('blog');
+  // 博客文章 — 草稿不进入 sitemap，标签计数也只统计已发布文章
+  const posts = await getPosts();
   const tagCounts = new Map<string, number>();
 
   for (const post of posts) {
