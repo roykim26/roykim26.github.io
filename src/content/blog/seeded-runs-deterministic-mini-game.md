@@ -4,7 +4,7 @@ description: "Same seed, same choices, same race. A working note on deterministi
 pubDate: 2026-12-03
 tags: ["engineering", "simulation", "game-design"]
 featured: false
-draft: true
+draft: false
 ---
 
 The most interesting feature of a small race simulator is not the art or the jokes. It is the seed.
