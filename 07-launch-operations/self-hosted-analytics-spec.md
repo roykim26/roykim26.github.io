@@ -233,11 +233,59 @@ Worker 在 `/__stats/*` 之外再做一件事：对 HTML 文档请求（`Accept`
 
 每周人工取 20 个会话（按 `session_id` 抽样），核对：路径是否真实存在、来源分类是否正确、`visible_ms` 是否合理、是否有明显爬虫被计入。审计结论写进运维记录，错误率 > 5% 时冻结面板并修口径。
 
+### 数据可用性与已知口径（2026-12-05 补充）
+
+以下口径用于回答"为什么两个数字对不上"。报告、面板与临时查询必须使用同一口径，并在结果旁标注数据截止时间。
+
+**时区**
+
+- `raw_events.ts_server`、`edge_requests.bucket_hour`、`daily_health.day` 均按 **UTC** 存储。按 Asia/Shanghai 出报告时，先用 `+8 小时` 再按日分组；不能直接把 UTC 日行当成本地日数据，否则 UTC 16:00 之后的访问会被拆到两个本地日。
+
+**客户端 PV 与边缘请求不是同一集合**
+
+- `pageview` 是执行了 `/wsa.js` 且成功送达的 `page_view` 事件数。
+- `edge_requests` 是 Worker 看到的文档 GET 请求：包含不执行 JS 的爬虫、链接检查器和部分预览器，但不包含浏览器缓存命中的复访。因此它既不是 PV 的超集，也不是子集，只能作为对账对照和请求量下界。
+- 预取请求已排除；非顶层导航单独标记 `is_nav = 0`，不进入 `collection_rate` 分母。
+- 例：2026-12-03（CST）边缘记录到 13 次顶层导航，但客户端 PV 为 0。这些请求集中在同一小时并连续扫过全站，符合不执行 JS 的链接检查器/爬虫特征，不应解释为 13 次用户访问。
+
+**UV 是按日近似值**
+
+- `visitor_id` 由每日轮换盐 + IP + UA 家族哈希得到，不写 Cookie、不生成长期 ID。
+- 因此只能得到 `visitor_daily`：按 UTC 日去重，跨天不可拼接，跨设备/浏览器不可合并；命中 DNT/GPC 时 `visitor_id` 为空，UV 会偏低。
+- 报告中写"UV（按日近似）"或 `visitor_daily`；不要把三天的日 UV 相加当作区间 UV，也不要与 GA 的 UV 对齐。
+
+**daily_health 有固定滞后**
+
+- 日对账 cron 为 `10 1 * * *`（UTC），汇总前一天。当天结束后，对应行要到次日 01:10 UTC 才出现，通常在 01:10–01:11 写入。
+- 查询"最近 N 天"时，最后一天通常还没有 `daily_health` 行。此时应直接查 `raw_events` / `edge_requests`，或在报告中标注"待对账"，不能把它当作 0。
+- 检查最新行：
+
+```sql
+SELECT day, page_views, edge_requests, collection_rate, probe_received,
+       datetime(computed_at / 1000, 'unixepoch') AS computed_utc
+FROM daily_health
+ORDER BY day DESC
+LIMIT 3;
+```
+
+- 若 01:20 UTC 后最新行仍不是"昨天（UTC）"，先检查 Worker 的 cron 触发与日志，再补跑对账；不要用估算值填补缺失日期。
+
+**小样本规则**
+
+- 单日 PV < 100 时，比率类指标（跳出率、阅读完成率、来源占比、`collection_rate`）只记录、不下结论；单日环比也不作为异常判断依据。
+- 小样本下，单个爬虫或一次缓存命中就会明显放大边缘请求与 PV 的差异，必须结合 UA 分类和 `is_nav` 一起看。
+
+**当前可用的数据源**
+
+- 唯一可复核的访问数据是 WSA D1：`raw_events`、`edge_requests`、`daily_health`。
+- Cloudflare Web Analytics 未在仓库接入，当前凭证也无法读取其面板；Search Console 只提供搜索侧聚合，不提供站内 PV。没有原始服务器访问日志。
+
 ### 每日自动化检查清单
 
 | 检查 | 阈值 | 动作 |
 | --- | --- | --- |
 | 最近事件年龄 | > 10 分钟 | 告警 |
+| `daily_health` 最新行 | 01:20 UTC 后仍不是昨天（UTC） | 检查 cron 与 Worker 日志 |
 | 探针增量是否精确 | ≠ 预期 | 告警 |
 | 采集率 | < 70% 连续 3 天 | 告警 |
 | 采集率 | > 130% 连续 2 天 | 排查重复发送 |
@@ -260,6 +308,8 @@ Worker 在 `/__stats/*` 之外再做一件事：对 HTML 文档请求（`Accept`
 | 归档导出 | 每日 03:00 前完成 | 导出文件校验和 |
 
 "及时性"必须可证明，所以探针等待窗口（120s）本身就是一条公开承诺：如果 2 分钟内查不到，就是不达标。
+
+`daily_health` 只覆盖已结束的 UTC 日：当天以及次日 01:10 UTC 之前的"昨天"都还没有对应行。引用该表时必须写明数据截止时间；需要当天数据时直接查 `raw_events` / `edge_requests`。
 
 ## 9. 通用标准化（多站点复用）
 

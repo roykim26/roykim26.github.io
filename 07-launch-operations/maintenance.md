@@ -87,3 +87,19 @@ npm ci && npm run build && npm run test:links && npm run test:seo
 | 付费内容 | 无 | 明确不为 v1 目标 |
 
 任何升级都必须保持"纯静态可部署"这一底线，否则会失去当前最低的运维成本。
+
+## 8. 访问统计维护
+
+统计口径、已知偏差与查询示例见 [self-hosted-analytics-spec.md](self-hosted-analytics-spec.md) 的"数据可用性与已知口径"一节。日常只检查三件事：
+
+1. `daily_health` 最新行是否为"昨天（UTC）"：01:20 UTC 后仍缺失即检查 Worker cron 与日志；
+2. `probe_received` 是否等于 24；
+3. `collection_rate` 是否连续 3 天低于 70%。
+
+查询命令（在 `workers/wsa` 目录下执行）：
+
+```powershell
+npx wrangler d1 execute wsa --remote --command "SELECT day, page_views, edge_requests, collection_rate, probe_received, datetime(computed_at/1000,'unixepoch') AS computed_utc FROM daily_health ORDER BY day DESC LIMIT 3;"
+```
+
+注意：客户端 PV 与边缘请求不可互换；UV 是按日近似值，不能跨天相加；当天数据必须标注截止时间。
