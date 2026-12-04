@@ -4,7 +4,7 @@ description: "A marathon's failure modes map almost exactly onto production syst
 pubDate: 2026-12-04
 tags: ["engineering", "simulation", "architecture"]
 featured: false
-draft: true
+draft: false
 ---
 
 At mile 20 of a marathon, a specific kind of arithmetic becomes visible. You have spent most of a finite resource, the remaining distance has not shrunk as fast as you hoped, and the cost per mile is rising. Nothing dramatic happens. The race simply stops being something you are running and starts being something that is happening to you.
