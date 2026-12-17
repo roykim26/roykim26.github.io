@@ -61,6 +61,11 @@ Depending on the client and its configuration, traffic may be handled in differe
 
 The exact behavior depends on the client, operating system, configuration, and supported protocols. Do not assume that installing a client changes the route for every application.
 
+<figure>
+  <img src="/images/evaluating-a-subscription-network-service/routing-connection-list.png" alt="Client connection list with 60 active connections: proxied requests are labelled with a node region, while domestic domains such as alibaba.com and taobao.com are marked direct." width="1503" height="1118" />
+  <figcaption>Figure 1: The connection list is the routing mode made visible. Requests to google.com carry a node region label; requests to alibaba.com and taobao.com are marked <em>direct</em>. One client, one switch, two different paths.</figcaption>
+</figure>
+
 ### IPv4 and IPv6 should be considered separately
 
 A device can have different IPv4 and IPv6 paths. A test that checks only one address family may miss a routing or connectivity issue affecting the other.
@@ -72,6 +77,11 @@ When a result looks inconsistent, record which address family was used and wheth
 Checking the public IP before and after connecting can help establish whether a particular request appears to use a different egress. It does not prove that all traffic follows the same route, that DNS is handled as expected, or that the connection is reliable.
 
 For a useful comparison, run the same check from the same device and network, first without the service and then with the relevant client configuration enabled.
+
+<figure>
+  <img src="/images/evaluating-a-subscription-network-service/client-status-egress.png" alt="Client home screen showing a connected session timer, a region list, the current egress IP partially masked, and rule-based routing mode selected." width="1501" height="1117" loading="lazy" />
+  <figcaption>Figure 2: Connected state. The panel reports the node region, the egress IP the service presents (partially masked here), and rule-based routing. That confirms one path for one session; it says nothing about the rest of the device's traffic.</figcaption>
+</figure>
 
 ## 3. Treat DNS as a Separate Part of the Connection
 
@@ -196,6 +206,11 @@ Review the destination and its current terms before proceeding. Details on that 
 ### Do not confuse advertised specifications with measured performance
 
 Published specifications and marketing descriptions can help you understand what a provider says it offers. They are not a substitute for measurements from your own device, network, destination, and usage pattern.
+
+<figure>
+  <img src="/images/evaluating-a-subscription-network-service/plan-pricing.png" alt="Plan page listing a quarterly plan and a yearly plan, each with a price, a monthly equivalent, a 150 GB data allowance, a three-device limit, and a stated peak speed." width="2633" height="1505" loading="lazy" />
+  <figcaption>Figure 3: Advertised specifications, as displayed on the plan page when this article was written: billing period, price, data allowance, device limit, and a stated peak speed. These are claims to verify, not results to trust — the numbers change, so check the current page before purchasing.</figcaption>
+</figure>
 
 If you decide to try a service, begin with the shortest practical commitment available to you, if one is offered, and evaluate it against the same baseline described above. Check the actual billing and refund terms first; do not assume a trial or refund policy exists unless the current terms explicitly say so.
 
