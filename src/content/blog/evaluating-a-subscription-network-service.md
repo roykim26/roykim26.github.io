@@ -207,12 +207,14 @@ Review the destination and its current terms before proceeding. Details on that 
 
 Published specifications and marketing descriptions can help you understand what a provider says it offers. They are not a substitute for measurements from your own device, network, destination, and usage pattern.
 
-<figure>
-  <img src="/images/evaluating-a-subscription-network-service/plan-pricing.png" alt="Plan page listing a quarterly plan and a yearly plan, each with a price, a monthly equivalent, a 150 GB data allowance, a three-device limit, and a stated peak speed." width="2633" height="1505" loading="lazy" />
-  <figcaption>Figure 3: Advertised specifications, as displayed on the plan page when this article was written: billing period, price, data allowance, device limit, and a stated peak speed. These are claims to verify, not results to trust — the numbers change, so check the current page before purchasing.</figcaption>
-</figure>
-
 If you decide to try a service, begin with the shortest practical commitment available to you, if one is offered, and evaluate it against the same baseline described above. Check the actual billing and refund terms first; do not assume a trial or refund policy exists unless the current terms explicitly say so.
+
+Order history is the part of an account that makes those terms checkable rather than rhetorical.
+
+<figure>
+  <img src="/images/evaluating-a-subscription-network-service/order-history.png" alt="Order history table with five orders: two quarterly and one monthly plan plus a one-time 500 GB package, each showing cycle, amount, and a status of completed, cancelled, or credited. Order numbers are masked." width="2667" height="1049" loading="lazy" />
+  <figcaption>Figure 3: Renewal and cancellation behaviour, as displayed in the order history when this article was written. Cycles and amounts, and whether an order ended as completed, cancelled, or credited — the statuses that matter more than the sticker price. Order numbers are masked here, and the terms can change, so verify them on the current page before purchasing.</figcaption>
+</figure>
 
 ## 7. A Pre-Subscription Checklist
 
