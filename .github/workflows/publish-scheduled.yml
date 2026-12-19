@@ -1,0 +1,70 @@
+name: Publish scheduled posts
+
+on:
+  schedule:
+    # Daily at 01:00 UTC (09:00 Beijing). Checks every draft and publishes any
+    # whose pubDate is today or earlier, so a missed day catches up next run.
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Report due posts without changing files or deploying'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: publish-scheduled-posts
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Publish due drafts
+        id: publish
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: node scripts/publish-scheduled.mjs
+
+      - name: Install dependencies
+        if: steps.publish.outputs.published == 'true'
+        run: npm ci
+
+      - name: Build and verify
+        if: steps.publish.outputs.published == 'true'
+        run: |
+          npm run build
+          npm run test:links
+          npm run test:seo
+
+      - name: Commit and push
+        if: steps.publish.outputs.published == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/content/blog
+          git commit -m "Publish scheduled posts"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Dispatch GitHub Pages deployment
+        if: steps.publish.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run deploy-pages.yml --ref main
